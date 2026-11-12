@@ -1,5 +1,5 @@
 import { Box, Column, Heading, Row, SearchField, StatusLight, Text } from '@umami/react-zen';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
 import { Avatar } from '@/components/common/Avatar';
@@ -34,6 +34,65 @@ const icons = {
   [TYPE_SESSION]: <User />,
   [TYPE_EVENT]: <Lightning />,
 };
+
+interface RealtimeLogRowProps {
+  logs: any[];
+  activeSessions: Set<string>;
+  onlineLabel: string;
+  getSessionUrl: (sessionId: string) => string;
+  getTime: (row: any) => ReactNode;
+  getDetail: (row: any) => ReactNode;
+}
+
+// Defined at module level so react-window keeps the same row component between renders.
+// The log refreshes every few seconds, and a component created inside RealtimeLog would
+// remount every visible row (and its avatar) on each refresh.
+function RealtimeLogRow({
+  index,
+  style,
+  logs,
+  activeSessions,
+  onlineLabel,
+  getSessionUrl,
+  getTime,
+  getDetail,
+}: RowComponentProps<RealtimeLogRowProps>) {
+  const row = logs[index];
+  const isActive = activeSessions?.has(row.sessionId);
+
+  return (
+    <Row alignItems="center" style={{ ...style, minWidth: 0 }} gap>
+      <Row minWidth="30px">
+        <Link href={getSessionUrl(row.sessionId)}>
+          <Row position="relative">
+            <Avatar seed={row.sessionId} size={32} />
+            {isActive && (
+              <Box
+                position="absolute"
+                right="-2px"
+                bottom="-2px"
+                borderRadius="full"
+                backgroundColor="surface"
+                role="img"
+                title={onlineLabel}
+                aria-label={onlineLabel}
+                data-testid="realtime-active-indicator"
+              >
+                <StatusLight variant="success" />
+              </Box>
+            )}
+          </Row>
+        </Link>
+      </Row>
+      <Row minWidth="100px">
+        <Text wrap="nowrap">{getTime(row)}</Text>
+      </Row>
+      <IconLabel icon={icons[row.__type]} style={{ minWidth: 0, flex: 1 }}>
+        <Text truncate>{getDetail(row)}</Text>
+      </IconLabel>
+    </Row>
+  );
+}
 
 export function RealtimeLog({ data }: { data: any }) {
   const website = useWebsite();
@@ -106,8 +165,6 @@ export function RealtimeLog({ data }: { data: any }) {
 
   const getTime = ({ createdAt, firstAt }) => formatTimezoneDate(firstAt || createdAt, 'pp');
 
-  const getIcon = ({ __type }) => icons[__type];
-
   const getDetail = (log: {
     __type: string;
     eventName: string;
@@ -162,47 +219,7 @@ export function RealtimeLog({ data }: { data: any }) {
     }
   };
 
-  const TableRow = ({
-    index,
-    style,
-    logs,
-    activeSessions,
-  }: RowComponentProps<{ logs: any[]; activeSessions: Set<string> }>) => {
-    const row = logs[index];
-    const isActive = activeSessions?.has(row.sessionId);
-    return (
-      <Row alignItems="center" style={{ ...style, minWidth: 0 }} gap>
-        <Row minWidth="30px">
-          <Link href={updateParams({ session: row.sessionId })}>
-            <Row position="relative">
-              <Avatar seed={row.sessionId} size={32} />
-              {isActive && (
-                <Box
-                  position="absolute"
-                  right="-2px"
-                  bottom="-2px"
-                  borderRadius="full"
-                  backgroundColor="surface"
-                  role="img"
-                  title={t(labels.online)}
-                  aria-label={t(labels.online)}
-                  data-testid="realtime-active-indicator"
-                >
-                  <StatusLight variant="success" />
-                </Box>
-              )}
-            </Row>
-          </Link>
-        </Row>
-        <Row minWidth="100px">
-          <Text wrap="nowrap">{getTime(row)}</Text>
-        </Row>
-        <IconLabel icon={getIcon(row)} style={{ minWidth: 0, flex: 1 }}>
-          <Text truncate>{getDetail(row)}</Text>
-        </IconLabel>
-      </Row>
-    );
-  };
+  const getSessionUrl = (sessionId: string) => updateParams({ session: sessionId });
 
   const logs = useMemo(() => {
     if (!data) {
@@ -270,10 +287,17 @@ export function RealtimeLog({ data }: { data: any }) {
         {logs?.length === 0 && <Empty />}
         {logs.length > 0 && (
           <List
-            rowComponent={TableRow}
+            rowComponent={RealtimeLogRow}
             rowCount={logs.length}
             rowHeight={ROW_HEIGHT}
-            rowProps={{ logs, activeSessions }}
+            rowProps={{
+              logs,
+              activeSessions,
+              onlineLabel: t(labels.online),
+              getSessionUrl,
+              getTime,
+              getDetail,
+            }}
             defaultHeight={listHeight}
             style={{ width: '100%', height: listHeight }}
           />
