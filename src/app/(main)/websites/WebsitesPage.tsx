@@ -21,7 +21,7 @@ export function WebsitesPage() {
   return (
     <PageBody>
       <PageHeader title={t(labels.websites)}>
-        {showActions && <WebsiteAddButton teamId={teamId} />}
+        {showActions && user.role !== ROLES.viewOnly && <WebsiteAddButton teamId={teamId} />}
       </PageHeader>
       <WebsitesDataTable teamId={teamId} showActions={showActions} />
     </PageBody>

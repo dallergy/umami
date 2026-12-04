@@ -2,9 +2,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, ZenProvider } from '@umami/react-zen';
 import { NextIntlClientProvider } from 'next-intl';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { useLocale } from '@/components/hooks';
+import { type Config, ConfigContext } from '@/components/hooks/useConfig';
+import { FlagsContext, type FlagValues } from '@/components/hooks/useFlag';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { createMessageFallback } from '@/lib/message-fallback';
 import enUS from '../../public/intl/messages/en-US.json';
@@ -32,9 +34,10 @@ function MessagesProvider({ children }) {
   }, [locale, dir]);
 
   return (
+    // English until the chosen language's messages have loaded.
     <NextIntlClientProvider
       locale={locale}
-      messages={messages[locale]}
+      messages={messages[locale] ?? messages['en-US']}
       onError={() => null}
       getMessageFallback={getMessageFallback}
     >
@@ -43,18 +46,30 @@ function MessagesProvider({ children }) {
   );
 }
 
-export function Providers({ children }) {
+export function Providers({
+  config,
+  flags,
+  children,
+}: {
+  config: Config;
+  flags: FlagValues;
+  children: ReactNode;
+}) {
   return (
-    <ZenProvider palette="zinc">
-      <TooltipProvider>
-        <RouterProvider>
-          <MessagesProvider>
-            <QueryClientProvider client={client}>
-              <ErrorBoundary>{children}</ErrorBoundary>
-            </QueryClientProvider>
-          </MessagesProvider>
-        </RouterProvider>
-      </TooltipProvider>
-    </ZenProvider>
+    <ConfigContext.Provider value={config}>
+      <FlagsContext.Provider value={flags}>
+        <ZenProvider palette="zinc">
+          <TooltipProvider>
+            <RouterProvider>
+              <MessagesProvider>
+                <QueryClientProvider client={client}>
+                  <ErrorBoundary>{children}</ErrorBoundary>
+                </QueryClientProvider>
+              </MessagesProvider>
+            </RouterProvider>
+          </TooltipProvider>
+        </ZenProvider>
+      </FlagsContext.Provider>
+    </ConfigContext.Provider>
   );
 }

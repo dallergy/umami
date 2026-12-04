@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 
 export function PageHeader({
   title,
+  titleSuffix,
   description,
   label,
   icon,
@@ -13,6 +14,7 @@ export function PageHeader({
   children,
 }: {
   title: string;
+  titleSuffix?: ReactNode;
   description?: string;
   label?: ReactNode;
   icon?: ReactNode;
@@ -47,6 +49,7 @@ export function PageHeader({
           ) : (
             title && heading
           )}
+          {titleSuffix ? <span className="flex shrink-0 items-center">{titleSuffix}</span> : null}
         </div>
         {description ? (
           <p className="max-w-2xl truncate text-sm text-muted-foreground" title={description}>

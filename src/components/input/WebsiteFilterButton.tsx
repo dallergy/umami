@@ -9,6 +9,7 @@ import {
   serializeSessionPropertyFilters,
   serializeUniversalEventPropertyFilters,
 } from '@/lib/params';
+import styles from './WebsiteFilterButton.module.css';
 
 export function WebsiteFilterButton({
   websiteId,
@@ -86,7 +87,7 @@ export function WebsiteFilterButton({
       title={t(labels.filter)}
       variant="outline"
       className="h-9 rounded-lg border-border bg-card px-3 text-[13px] font-medium shadow-card hover:bg-accent"
-      height="min(80dvh, calc(100dvh - 40px))"
+      dialogClassName={styles.dialog}
     >
       {({ close }) => {
         return (

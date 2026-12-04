@@ -15,7 +15,7 @@ import { TrafficChart, type TrafficSeries } from '@/components/metrics/TrafficCh
 import { Skeleton } from '@/components/ui/skeleton';
 import { type AnnotationRange, getAnnotationDateRangeValue } from '@/lib/annotations';
 import { cn } from '@/lib/cn';
-import { DATE_FUNCTIONS, getDateRangeValue } from '@/lib/date';
+import { alignCompareSeries, DATE_FUNCTIONS, getDateRangeValue, minDate } from '@/lib/date';
 
 export type ChartFocus = 'visitors' | 'views';
 
@@ -23,6 +23,7 @@ export function WebsiteChart({
   websiteId,
   compareMode,
   showAnnotations,
+  allowBarDrill,
   onAnnotationMoreClick,
   legendActions,
   focus,
@@ -32,6 +33,8 @@ export function WebsiteChart({
   websiteId: string;
   compareMode?: boolean;
   showAnnotations?: boolean;
+  /** Clicking a bar zooms the dashboard into that period. Off by default, as on boards and share pages. */
+  allowBarDrill?: boolean;
   onAnnotationMoreClick?: (range: AnnotationRange) => void;
   legendActions?: ReactNode;
   focus?: ChartFocus;
@@ -39,7 +42,7 @@ export function WebsiteChart({
   showLegend?: boolean;
 }) {
   const { t, labels } = useMessages();
-  const { timezone, localFromUtc, localToUtc } = useTimezone();
+  const { timezone, fromUtc, toUtc } = useTimezone();
   const { dateRange, dateCompare } = useDateRange({ timezone: timezone });
   const { startDate, endDate, unit, value } = dateRange;
   const { startAt, endAt } = useDateParameters();
@@ -65,16 +68,18 @@ export function WebsiteChart({
 
     const { pageviews = [], sessions = [], compare } = data as any;
 
-    const withCompareDates = (current: any[], previous?: any[]) =>
-      previous
-        ? current.map(({ x }, i) => ({ x, y: previous[i]?.y, d: previous[i]?.x }))
+    // The comparison stops at the current bucket; later buckets have nothing to compare against.
+    const compareEndDate = minDate(fromUtc(new Date()), endDate);
+    const withCompareDates = (previous?: any[]) =>
+      previous && compare
+        ? alignCompareSeries(previous, fromUtc(compare.startDate), startDate, compareEndDate, unit)
         : undefined;
 
     const visitors: TrafficSeries = {
       id: 'visitors',
       label: t(labels.visitors),
       data: sessions,
-      compareData: withCompareDates(sessions, compare?.sessions),
+      compareData: withCompareDates(compare?.sessions),
       compareLabel,
     };
 
@@ -82,7 +87,7 @@ export function WebsiteChart({
       id: 'views',
       label: t(labels.views),
       data: pageviews,
-      compareData: withCompareDates(pageviews, compare?.pageviews),
+      compareData: withCompareDates(compare?.pageviews),
       compareLabel,
     };
 
@@ -95,7 +100,7 @@ export function WebsiteChart({
     }
 
     return [visitors, views];
-  }, [data, focus, compareLabel, t, labels]);
+  }, [data, focus, compareLabel, t, labels, startDate, endDate, unit, timezone]);
 
   const annotations = useMemo<ChartAnnotation[]>(() => {
     const isSubDayUnit = unit === 'hour' || unit === 'minute';
@@ -103,7 +108,7 @@ export function WebsiteChart({
     return (annotationData?.data || [])
       .filter(({ allDay }) => !isSubDayUnit || allDay === false)
       .map(({ id, date, note, allDay }) => {
-        const annotationDate = localFromUtc(new Date(date));
+        const annotationDate = fromUtc(new Date(date));
 
         return {
           id,
@@ -152,11 +157,11 @@ export function WebsiteChart({
       const { start, end } = DATE_FUNCTIONS[unit];
 
       onAnnotationMoreClick?.({
-        startAt: +localToUtc(start(markerDate)),
-        endAt: +localToUtc(end(markerDate)),
+        startAt: +toUtc(start(markerDate)),
+        endAt: +toUtc(end(markerDate)),
       });
     },
-    [localToUtc, onAnnotationMoreClick, unit],
+    [toUtc, onAnnotationMoreClick, unit],
   );
 
   // Clicking a day (or month) in the graph zooms the whole dashboard into that period.
@@ -168,6 +173,9 @@ export function WebsiteChart({
     },
     [router, updateParams],
   );
+
+  // Hour and minute buckets are already the finest view.
+  const canDrillIntoBucket = !!allowBarDrill && unit !== 'hour' && unit !== 'minute';
 
   const showHeader = showLegend && (series.length > 1 || compareMode || legendActions);
 
@@ -211,7 +219,7 @@ export function WebsiteChart({
             annotations={annotations}
             onAnnotationClick={handleAnnotationClick}
             onAnnotationMoreClick={onAnnotationMoreClick ? handleAnnotationMoreClick : undefined}
-            onBucketClick={handleBucketClick}
+            onBucketClick={canDrillIntoBucket ? handleBucketClick : undefined}
           />
         </div>
       )}

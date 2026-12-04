@@ -81,8 +81,12 @@ export function TeamsButton() {
             <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
               {t(labels.teams)}
             </DropdownMenuLabel>
-            {user.teams.map(({ id, name }) => (
-              <DropdownMenuItem key={id} onSelect={() => handleNavigate(getUrl(`/teams/${id}`))}>
+            {user.teams.map(({ id, name, billingStatus }) => (
+              <DropdownMenuItem
+                key={id}
+                onSelect={() => handleNavigate(getUrl(`/teams/${id}`))}
+                className={billingStatus === 'past_due' ? 'opacity-50' : undefined}
+              >
                 <Initial name={name} team />
                 <span className="flex-1 truncate">{name}</span>
                 {id === teamId && <Check className="size-4 text-primary" />}

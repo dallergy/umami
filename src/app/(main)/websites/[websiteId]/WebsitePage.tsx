@@ -43,6 +43,7 @@ export function WebsitePage({ websiteId }: { websiteId: string }) {
               compareMode={compareMode}
               chartHeight="300px"
               showAnnotations
+              allowBarDrill
               onAnnotationMoreClick={setAnnotationRange}
               legendActions={
                 <>
