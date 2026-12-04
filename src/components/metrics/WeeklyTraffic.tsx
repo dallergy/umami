@@ -4,6 +4,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useLocale, useMessages, useWeeklyTrafficQuery } from '@/components/hooks';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
+import { TIME_FORMATS } from '@/lib/constants';
 import { getDayOfWeekAsDate } from '@/lib/date';
 
 interface HoverCell {
@@ -19,7 +20,7 @@ interface HoverCell {
  */
 export function WeeklyTraffic({ websiteId }: { websiteId: string }) {
   const { data, isLoading, error } = useWeeklyTrafficQuery(websiteId);
-  const { dateLocale } = useLocale();
+  const { dateLocale, timeFormat } = useLocale();
   const { labels, t } = useMessages();
   const [hover, setHover] = useState<HoverCell | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -43,9 +44,15 @@ export function WeeklyTraffic({ websiteId }: { websiteId: string }) {
   const hours = useMemo(
     () =>
       Array.from({ length: 24 }, (_, i) =>
-        format(addHours(startOfDay(new Date()), i), 'haaa', { locale: dateLocale }),
+        format(
+          addHours(startOfDay(new Date()), i),
+          timeFormat === TIME_FORMATS.h24 ? 'H' : 'haaa',
+          {
+            locale: dateLocale,
+          },
+        ),
       ),
-    [dateLocale],
+    [dateLocale, timeFormat],
   );
 
   const { max, peak } = useMemo(() => {

@@ -107,6 +107,7 @@ export function UserButton({ showText = true, placement = 'top', onClose }: User
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
+        data-test="button-profile"
         aria-label={user.username}
         style={showText ? { width: '100%' } : undefined}
         className={cn(

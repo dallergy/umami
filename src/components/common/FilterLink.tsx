@@ -10,13 +10,21 @@ export interface FilterLinkProps extends HTMLAttributes<HTMLDivElement> {
   label?: string;
   icon?: ReactNode;
   externalUrl?: string;
+  wrapEmptyLabel?: boolean;
 }
 
 /**
  * A label that applies a dashboard filter when clicked. The external-link affordance is
  * revealed with CSS on hover, so moving the mouse across long lists never re-renders rows.
  */
-export function FilterLink({ type, value, label, externalUrl, icon }: FilterLinkProps) {
+export function FilterLink({
+  type,
+  value,
+  label,
+  externalUrl,
+  icon,
+  wrapEmptyLabel = true,
+}: FilterLinkProps) {
   const { t, labels } = useMessages();
   const { updateParams, query } = useNavigation();
   const active = query[type] !== undefined;
@@ -44,7 +52,9 @@ export function FilterLink({ type, value, label, externalUrl, icon }: FilterLink
           {label || value}
         </Link>
       ) : (
-        <span className="truncate text-muted-foreground">({label || t(labels.unknown)})</span>
+        <span className="truncate text-muted-foreground">
+          {wrapEmptyLabel ? `(${label || t(labels.unknown)})` : label || t(labels.unknown)}
+        </span>
       )}
       {externalUrl && (
         <a

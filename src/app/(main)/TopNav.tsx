@@ -47,6 +47,7 @@ export function TopNav() {
             <WebsiteSelect
               websiteId={websiteId}
               teamId={teamId}
+              includeTeams={!teamId}
               onChange={value => navigateToEntity('/websites', value)}
               buttonProps={crumbButtonProps}
             />
