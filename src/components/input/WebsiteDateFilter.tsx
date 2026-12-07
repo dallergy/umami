@@ -58,6 +58,8 @@ export function formatDateRange(startDate: Date, endDate: Date, locale: string) 
   return `${formatDate(startDate, 'MMM d, yyyy', locale)} – ${formatDate(endDate, 'MMM d, yyyy', locale)}`;
 }
 
+const KEY_LABELS: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→' };
+
 const triggerClass =
   'inline-flex items-center justify-center text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35';
 
@@ -77,6 +79,7 @@ export function WebsiteDateFilter({
   const offset = Number(query.offset || 0);
   const compare = query.compare;
   const [showPicker, setShowPicker] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const disableForward = isAllTime || isAfter(dateRange.endDate, new Date());
   const canStep = showButtons && !isAllTime && !isCustomRange;
   const isToggleCompare = compareMode === 'toggle';
@@ -182,33 +185,41 @@ export function WebsiteDateFilter({
     router.push(updateParams({ compare: value }));
   };
 
-  const shortcutHandlers: Record<string, () => void> = {
-    c: () => setShowPicker(true),
+  const shortcutHandlers: Record<string, () => void> = {};
+  // What the "?" help dialog lists, in the order the keys were added.
+  const shortcutHelp: { key: string; label: string }[] = [];
+  const addShortcut = (key: string, label: string, handler: () => void) => {
+    shortcutHandlers[key] = handler;
+    shortcutHelp.push({ key, label });
   };
 
   // Only claim the arrow keys when they can do something.
   if (canStep) {
-    shortcutHandlers.ArrowLeft = () => step(-1);
-    shortcutHandlers.ArrowRight = () => step(1);
+    addShortcut('ArrowLeft', t(labels.previous), () => step(-1));
+    addShortcut('ArrowRight', t(labels.next), () => step(1));
   }
 
   for (const option of groups.flat()) {
     if (option.shortcut) {
-      shortcutHandlers[option.shortcut] = () => applyRange(option.value, option.offset);
+      addShortcut(option.shortcut, option.label, () => applyRange(option.value, option.offset));
     }
   }
 
   if (showAllTime && hasData) {
-    shortcutHandlers.a = () => applyRange('all');
+    addShortcut('a', t(labels.allTime), () => applyRange('all'));
   }
 
+  addShortcut('c', `${t(labels.customRange)}…`, () => setShowPicker(true));
+
   if (realtimeHref) {
-    shortcutHandlers.r = () => router.push(realtimeHref);
+    addShortcut('r', t(labels.realtime), () => router.push(realtimeHref));
   }
 
   if (allowCompare && isToggleCompare && !isAllTime) {
-    shortcutHandlers.x = () => setCompare(compare ? undefined : 'prev');
+    addShortcut('x', t(labels.compare), () => setCompare(compare ? undefined : 'prev'));
   }
+
+  addShortcut('?', t(labels.keyboardShortcuts), () => setShowHelp(true));
 
   useKeyboardShortcuts(shortcutHandlers, shortcuts);
 
@@ -217,12 +228,12 @@ export function WebsiteDateFilter({
     router.push(updateParams({ date: value, offset: undefined, unit: undefined, page: undefined }));
   };
 
+  const kbdClass =
+    'rounded border border-border bg-muted px-1.5 font-sans text-[10px] font-medium text-muted-foreground uppercase';
+  const keyLabel = (key: string) => KEY_LABELS[key] ?? key;
+
   const kbd = (key?: string) =>
-    shortcuts && key ? (
-      <kbd className="ml-auto rounded border border-border bg-muted px-1.5 font-sans text-[10px] font-medium text-muted-foreground uppercase">
-        {key}
-      </kbd>
-    ) : null;
+    shortcuts && key ? <kbd className={cn('ml-auto', kbdClass)}>{keyLabel(key)}</kbd> : null;
 
   const itemClass = (active: boolean) =>
     cn('gap-2 pr-1.5', active && 'bg-accent/70 font-medium text-foreground');
@@ -301,6 +312,12 @@ export function WebsiteDateFilter({
             >
               {t(labels.customRange)}…{kbd('c')}
             </DropdownMenuItem>
+            {shortcuts && (
+              <DropdownMenuItem onSelect={() => setShowHelp(true)} className="gap-2 pr-1.5">
+                {t(labels.keyboardShortcuts)}
+                {kbd('?')}
+              </DropdownMenuItem>
+            )}
             {allowCompare && isToggleCompare && !isAllTime && (
               <>
                 <DropdownMenuSeparator />
@@ -366,6 +383,24 @@ export function WebsiteDateFilter({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+      )}
+      {showHelp && (
+        <ControlledDialog>
+          <Modal isOpen={true} onOpenChange={open => !open && setShowHelp(false)}>
+            <Dialog title={t(labels.keyboardShortcuts)} style={{ width: 360 }}>
+              <dl data-test="shortcut-help" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                {shortcutHelp.map(({ key, label }) => (
+                  <Fragment key={key}>
+                    <dt>
+                      <kbd className={kbdClass}>{keyLabel(key)}</kbd>
+                    </dt>
+                    <dd className="text-[13px] text-foreground">{label}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </Dialog>
+          </Modal>
+        </ControlledDialog>
       )}
       {showPicker && (
         <ControlledDialog>
