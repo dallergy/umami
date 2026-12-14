@@ -55,3 +55,7 @@ overrides:
   'd3-zoom>d3-drag': ^3.0.0
   'd3-zoom>d3-selection': ^3.0.0
   'd3-zoom>d3-transition': ^3.0.1
+# react-zen re-exports all of lucide-react through a namespace object, which pulls ~1,700 icons
+# into every page. The patch imports only the 16 icons it renders. Re-check it when bumping react-zen.
+patchedDependencies:
+  '@umami/react-zen': patches/@umami__react-zen.patch
