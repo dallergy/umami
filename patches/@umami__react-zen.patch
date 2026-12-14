@@ -1,0 +1,24 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 185774cce39879f49ce129c308ccc88cfafce38c..73c16e26f277a30e8de6788bc557df9b172ddf58 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1,7 +1,7 @@
+ 'use client';
+ import { Accordion as Accordion$1 } from '@base-ui/react/accordion';
+ import { forwardRef, createContext, useRef, useState, useContext, useCallback, useEffect, isValidElement, cloneElement, useId, Children, Fragment as Fragment$1, useMemo, createElement, useLayoutEffect } from 'react';
+-import * as lucide_react_star from 'lucide-react';
++import { CalendarDays as lucide_CalendarDays, Check as lucide_Check, ChevronDown as lucide_ChevronDown, ChevronLeft as lucide_ChevronLeft, ChevronRight as lucide_ChevronRight, ChevronUp as lucide_ChevronUp, Copy as lucide_Copy, Ellipsis as lucide_Ellipsis, GripVertical as lucide_GripVertical, Minus as lucide_Minus, Monitor as lucide_Monitor, Moon as lucide_Moon, Plus as lucide_Plus, Search as lucide_Search, Sun as lucide_Sun, X as lucide_X } from 'lucide-react';
+ import { cn } from 'cn';
+ export { cn } from 'cn';
+ import { jsx, jsxs, Fragment } from 'react/jsx-runtime';
+@@ -66,8 +66,8 @@ var __copyProps = (to, from, except, desc) => {
+ var __reExport = (target, mod, secondTarget) => (__copyProps(target, mod, "default"), secondTarget);
+ 
+ // src/components/icons.tsx
+-var icons_exports = {};
+-__reExport(icons_exports, lucide_react_star);
++// Named imports (not a namespace re-export) so bundlers can tree-shake the rest of lucide-react.
++var icons_exports = { CalendarDays: lucide_CalendarDays, Check: lucide_Check, ChevronDown: lucide_ChevronDown, ChevronLeft: lucide_ChevronLeft, ChevronRight: lucide_ChevronRight, ChevronUp: lucide_ChevronUp, Copy: lucide_Copy, Ellipsis: lucide_Ellipsis, GripVertical: lucide_GripVertical, Minus: lucide_Minus, Monitor: lucide_Monitor, Moon: lucide_Moon, Plus: lucide_Plus, Search: lucide_Search, Sun: lucide_Sun, X: lucide_X };
+ var paddingMap = {
+   "0": "p-0",
+   px: "p-px",
