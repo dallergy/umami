@@ -1,7 +1,7 @@
 ARG NODE_IMAGE_VERSION="22.23.5-alpine"
 ARG PNPM_VERSION="12.3.4"
 # Keep in sync with the prisma/@prisma/* versions in package.json
-ARG PRISMA_VERSION="7.10.0"
+ARG PRISMA_VERSION="7.10.1"
 
 # Install dependencies only when needed
 FROM node:${NODE_IMAGE_VERSION} AS deps
@@ -21,7 +21,9 @@ RUN npm install -g pnpm@${PNPM_VERSION}
 
 RUN printf 'strictDepBuilds: false\n' >> pnpm-workspace.yaml
 
-RUN pnpm install --frozen-lockfile
+# Reuse the pnpm store across local rebuilds; packages are copied into node_modules, so the layer is self-contained.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 # Rebuild the source code only when needed
 FROM node:${NODE_IMAGE_VERSION} AS builder
@@ -77,7 +79,8 @@ RUN printf "allowBuilds:\n  '@prisma/engines': true\n  prisma: false\nverifyDeps
     && rm /tmp/pnpm-workspace.yaml
 
 # Script dependencies
-RUN pnpm add npm-run-all dotenv chalk semver \
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm add --store-dir /pnpm/store npm-run-all dotenv chalk semver \
     prisma@${PRISMA_VERSION} \
     @prisma/client@${PRISMA_VERSION} \
     @prisma/adapter-pg@${PRISMA_VERSION}
